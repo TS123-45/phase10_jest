@@ -1,0 +1,286 @@
+
+Step 1: Export app from crudserver.js
+
+Currently:
+
+app.listen(PORT, () => {
+  console.log(`Server running at http://localhost:${PORT}`);
+});
+
+Modify:
+
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server running at http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
+
+Step 2: Install Testing Packages
+
+npm install --save-dev jest supertest
+
+Step 3: Add Test Script
+
+In package.json:
+
+{
+  "scripts": {
+    "test": "jest"
+  }
+}
+
+Step 4: Create Test Folder
+
+project/
+│
+├── tests/
+│   └── crudapi.test.js
+│
+├── crudapi.js
+├── crudserver.js
+└── ...
+
+Step 5: Import Supertest
+
+Inside:
+
+// tests/crudapi.test.js
+
+const request = require("supertest");
+const app = require("../crudserver");
+
+Step 6: Test Database Connection API
+
+Your API:
+
+GET /crudapi/testdb
+
+Test:
+
+describe("Database Connection", () => {
+
+  test("GET /crudapi/testdb", async () => {
+
+    const response = await request(app)
+      .get("/crudapi/testdb");
+
+    expect(response.statusCode).toBe(200);
+
+  });
+
+});
+
+Step 7: Test Read API
+
+Your API:
+
+GET /crudapi/viewing
+
+Test:
+
+describe("Read Records", () => {
+
+  test("GET /crudapi/viewing", async () => {
+
+    const response = await request(app)
+      .get("/crudapi/viewing");
+
+    expect(response.statusCode).toBe(200);
+
+  });
+
+});
+
+Step 8: Test Create API
+
+Your API:
+
+POST /crudapi/posting
+
+Test:
+
+describe("Create Record", () => {
+
+  test("POST /crudapi/posting", async () => {
+
+    const response = await request(app)
+      .post("/crudapi/posting")
+      .send({
+        name: "Tony",
+        age: 21,
+        city: "Madurai"
+      });
+
+    expect(response.statusCode).toBe(200);
+
+    expect(response.body.message)
+      .toBe("Data inserted successfully");
+
+  });
+
+});
+
+Step 9: Test Update API
+
+describe("Update Record", () => {
+
+  test("PUT /crudapi/updating/1", async () => {
+
+    const response = await request(app)
+      .put("/crudapi/updating/1")
+      .send({
+        name: "Updated Tony",
+        age: 22,
+        city: "Chennai"
+      });
+
+    expect(response.statusCode).toBe(200);
+
+  });
+
+});
+
+Step 10: Test Delete API
+
+describe("Delete Record", () => {
+
+  test("DELETE /crudapi/deleting/1", async () => {
+
+    const response = await request(app)
+      .delete("/crudapi/deleting/1");
+
+    expect(response.statusCode).toBe(200);
+
+  });
+
+});
+
+Step 11: Run Tests
+
+npm test
+
+Output:
+
+PASS tests/crudapi.test.js
+
+✓ GET /crudapi/testdb
+✓ GET /crudapi/viewing
+✓ POST /crudapi/posting
+✓ PUT /crudapi/updating/1
+✓ DELETE /crudapi/deleting/1
+
+
+
+
+
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server running at http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
+
+
+Before
+
+Your code was:
+
+app.listen(PORT, () => {
+  console.log(`Server running at http://localhost:${PORT}`);
+});
+
+When you run:
+
+node crudserver.js
+
+the server starts That's fine.
+
+The Problem with Jest
+
+In your test file, you wrote:
+
+const app = require("../crudserver");
+
+When Jest imports crudserver.js, Node executes the entire file.
+
+So this runs: app.listen(PORT);  again.
+
+Now Jest is trying to start a server while testing.
+
+This can cause errors like:
+
+Port 3000 already in use
+
+or
+
+Jest did not exit properly
+
+
+What Does require.main === module Mean?
+
+Node checks:
+
+require.main === module
+
+Case 1: Run Directly
+
+You execute:
+
+node crudserver.js
+
+Then:
+
+require.main === module
+
+becomes: true
+
+So: app.listen(...). runs then Server starts.
+
+Case 2: Imported by Jest
+
+Jest does:
+
+require("../crudserver")
+
+Now: require.main === module
+
+becomes: false. So: app.listen(...) does NOT run.
+
+Jest simply receives the Express app.
+
+Why module.exports = app?
+
+This line allows another file to access your Express app.
+
+Simple Diagram
+
+Normal Execution:
+
+node crudserver.js
+        ↓
+require.main === module
+        ↓
+true
+        ↓
+app.listen()
+        ↓
+Server Starts
+
+Jest Execution:
+
+crudapi.test.js
+        ↓
+require("../crudserver")
+        ↓
+require.main === module
+        ↓
+false
+        ↓
+app.listen() skipped
+        ↓
+Jest gets app object
+        ↓
+Tests run
